@@ -73,7 +73,7 @@ print(response.text)
 `POST /api/record-meeting`
 
 Поддерживаемые платформы (`source`): `gmeet`, `zoom`, `yandextelemost`, `sberjazz`,
-`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`.
+`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`.
 
 ```python
 payload = {
@@ -422,6 +422,29 @@ for meeting in response.json()['followups']:
     print(meeting['id'], meeting['status'], meeting['date'])
 ```
 
+### Источники встреч
+
+У каждой встречи в массиве `followups` в ответах `all-meetings`,
+`user-meetings` и `meetings/search` есть поле `source`. В нём может быть
+одна из [платформ для записи ботом](#запись-онлайн-встречи) или значение из таблицы.
+
+| `source` | Источник |
+|---|---|
+| `desktop` | Запись из десктопного приложения mymeet.ai |
+| `extension` | Запись из расширения mymeet.ai для браузера |
+| `upload` | Загруженный аудио- или видеофайл |
+| `youtube` | Запись, импортированная из YouTube |
+| `yandex_disk` | Запись, импортированная с Яндекс Диска |
+| `google_drive` | Запись, импортированная из Google Drive |
+| `undefined` | Сохранённое значение для неизвестного источника |
+
+Если источник встречи не сохранён, API возвращает `null`.
+
+Для фильтрации передайте значения через запятую в параметре `sources` запроса
+`GET /api/workspaces/active/meetings/search`. Запрос с `?sources=desktop,extension`
+вернёт записи из десктопного приложения и расширения. Фильтр `undefined`
+находит встречи, у которых сохранено это значение.
+
 ## Статус встречи
 
 `GET /api/meeting/status`
@@ -449,7 +472,8 @@ print(response.json())
 `GET /api/video/report`
 
 Возвращает полный отчёт по встрече (транскрипт, спикеры, главы, шаблоны)
-в формате JSON.
+в формате JSON. Поле `followup_v2.source` содержит одно из тех же
+[значений источника](#источники-встреч).
 
 ```python
 params = {'meeting_id': "MEETING_ID"}
@@ -591,7 +615,7 @@ print(response.status_code)
 | GET | `/api/workspaces/active/meetings/{meetingId}/tags` | Теги встречи |
 | POST | `/api/workspaces/active/meetings/{meetingId}/tags` | Создать тег и сразу повесить на встречу |
 | PUT / DELETE | `/api/workspaces/active/meetings/{meetingId}/tags/{tagId}` | Повесить / снять существующий тег (идемпотентно) |
-| GET | `/api/workspaces/active/meetings/search?tagIds=ID1,ID2` | Встречи с **любым** из тегов; также `q`, `scope=all\|my\|shared`, `sources`, `authors`, `dateFrom`, `dateTo`, `page`, `perPage` ≤ 50 |
+| GET | `/api/workspaces/active/meetings/search?tagIds=ID1,ID2` | Встречи с **любым** из тегов; также `q`, `scope=all\|my\|shared`, [`sources`](#источники-встреч), `authors`, `dateFrom`, `dateTo`, `page`, `perPage` ≤ 50 |
 
 Правила:
 
