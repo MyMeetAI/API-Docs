@@ -75,13 +75,22 @@ print(response.text)
 Supported platforms (`source`): `gmeet`, `zoom`, `yandextelemost`, `sberjazz`,
 `trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`.
 
+`source` is optional: the API detects the platform from the link.
+
+- If the link is on a known platform domain (`meet.google.com`, `zoom.us`,
+  `telemost.yandex.ru`, and so on), the platform from the link is used, even
+  when `source` names a different one.
+- For a custom domain (your own Jitsi, TrueConf on an IP address, and so on),
+  pass `source` explicitly. It then takes precedence over detection by address.
+- The legacy values `telemost` and `teams` are accepted as `yandextelemost` and `msteams`.
+
 ```python
 payload = {
     'link': 'https://meet.google.com/zyj-qrmk-gvo',
     'meeting_password': '',                          # optional
     'local_date_time': '2026-04-25T15:30:00+03:00',  # local datetime of the meeting
     'title': 'Daily sync',
-    'source': 'gmeet',
+    # 'source': 'gmeet',                             # optional, see above
     'template_name': 'default-meeting',              # see Templates below
     # Schedule for later — UTC cron, numeric one-shot values only
     # ('minute hour day month *', no '*'/lists in the first four fields,
@@ -96,8 +105,9 @@ response = requests.post("https://backend.mymeet.ai/api/record-meeting",
 print(response.text)
 ```
 
-Responses: `200` OK, `401` unauthorized, `402` minutes limit is over,
-`409` meeting already scheduled.
+Responses: `200` OK, `400` the link is missing, is not an HTTP(S) link, or its
+platform cannot be determined, `401` unauthorized, `402` minutes limit is over,
+`409` meeting already scheduled, `423` all bots are busy.
 
 ## Upload file
 

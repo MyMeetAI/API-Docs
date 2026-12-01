@@ -75,13 +75,22 @@ print(response.text)
 Поддерживаемые платформы (`source`): `gmeet`, `zoom`, `yandextelemost`, `sberjazz`,
 `trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`.
 
+Поле `source` необязательное: платформа определяется по ссылке.
+
+- Если ссылка ведёт на известный домен платформы (`meet.google.com`, `zoom.us`,
+  `telemost.yandex.ru` и т. п.), используется платформа из ссылки, даже если
+  `source` указывает другую.
+- Для корпоративного домена (свой Jitsi, TrueConf на IP-адресе и т. п.)
+  укажите `source` явно — тогда он важнее, чем определение по адресу.
+- Старые значения `telemost` и `teams` принимаются как `yandextelemost` и `msteams`.
+
 ```python
 payload = {
     'link': 'https://meet.google.com/zyj-qrmk-gvo',
     'meeting_password': '',                          # опционально
     'local_date_time': '2026-04-25T15:30:00+03:00',  # локальное время встречи
     'title': 'Daily sync',
-    'source': 'gmeet',
+    # 'source': 'gmeet',                             # опционально, см. выше
     'template_name': 'default-meeting',              # см. раздел «Шаблоны»
     # Запись по расписанию — UTC cron, только числовые one-shot значения
     # ('минута час день месяц *', без '*'/списков в первых четырёх полях,
@@ -96,8 +105,9 @@ response = requests.post("https://backend.mymeet.ai/api/record-meeting",
 print(response.text)
 ```
 
-Ответы: `200` OK, `401` не авторизован, `402` закончились минуты,
-`409` встреча уже запланирована.
+Ответы: `200` OK, `400` ссылка не указана, не является HTTP(S)-ссылкой или
+платформу не удалось определить, `401` не авторизован, `402` закончились минуты,
+`409` встреча уже запланирована, `423` все боты заняты.
 
 ## Загрузка файла
 
