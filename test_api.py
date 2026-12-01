@@ -62,9 +62,11 @@ def record_meeting():
         'meeting_password': '',                          # optional
         'local_date_time': '2026-04-25T15:30:00+03:00',  # local datetime of the meeting
         'title': 'Daily sync',
-        # gmeet, zoom, yandextelemost, sberjazz, trueconf, konturtalk,
-        # msteams, jitsi, mtslink, lark
-        'source': 'gmeet',
+        # Optional: detected from the link. Pass it for a custom domain
+        # (your own Jitsi, TrueConf on an IP address): gmeet, zoom,
+        # yandextelemost, sberjazz, trueconf, konturtalk, msteams, jitsi,
+        # mtslink, lark, bitrix24
+        # 'source': 'gmeet',
         'template_name': TemplateType.DEFAULT.value,
         # Schedule for later — UTC cron, numeric one-shot values only
         # ('minute hour day month *', at most 3 months ahead).
