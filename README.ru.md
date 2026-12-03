@@ -74,7 +74,16 @@ print(response.text)
 `POST /api/record-meeting`
 
 Поддерживаемые платформы (`source`): `gmeet`, `zoom`, `yandextelemost`, `sberjazz`,
-`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`.
+`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`.
+
+Поле `source` необязательное: платформа определяется по ссылке.
+
+- Если ссылка ведёт на известный домен платформы (`meet.google.com`, `zoom.us`,
+  `telemost.yandex.ru` и т. п.), используется платформа из ссылки, даже если
+  `source` указывает другую.
+- Для корпоративного домена (свой Jitsi, TrueConf на IP-адресе и т. п.)
+  укажите `source` явно — тогда он важнее, чем определение по адресу.
+- Старые значения `telemost` и `teams` принимаются как `yandextelemost` и `msteams`.
 
 ```python
 payload = {
@@ -82,7 +91,7 @@ payload = {
     'meeting_password': '',                          # опционально
     'local_date_time': '2026-04-25T15:30:00+03:00',  # локальное время встречи
     'title': 'Daily sync',
-    'source': 'gmeet',
+    # 'source': 'gmeet',                             # опционально, см. выше
     'template_name': 'default-meeting',              # см. раздел «Шаблоны»
     # Запись по расписанию — UTC cron, только числовые one-shot значения
     # ('минута час день месяц *', без '*'/списков в первых четырёх полях,
@@ -97,8 +106,9 @@ response = requests.post("https://backend.mymeet.ai/api/record-meeting",
 print(response.text)
 ```
 
-Ответы: `200` OK, `401` не авторизован, `402` закончились минуты,
-`409` встреча уже запланирована.
+Ответы: `200` OK, `400` ссылка не указана, не является HTTP(S)-ссылкой или
+платформу не удалось определить, `401` не авторизован, `402` закончились минуты,
+`409` встреча уже запланирована, `423` все боты заняты.
 
 ## Загрузка файла
 
@@ -493,6 +503,29 @@ for meeting in response.json()['followups']:
     print(meeting['id'], meeting['status'], meeting['date'])
 ```
 
+### Источники встреч
+
+У каждой встречи в массиве `followups` в ответах `all-meetings`,
+`user-meetings` и `meetings/search` есть поле `source`. В нём может быть
+одна из [платформ для записи ботом](#запись-онлайн-встречи) или значение из таблицы.
+
+| `source` | Источник |
+|---|---|
+| `desktop` | Запись из десктопного приложения mymeet.ai |
+| `extension` | Запись из расширения mymeet.ai для браузера |
+| `upload` | Загруженный аудио- или видеофайл |
+| `youtube` | Запись, импортированная из YouTube |
+| `yandex_disk` | Запись, импортированная с Яндекс Диска |
+| `google_drive` | Запись, импортированная из Google Drive |
+| `undefined` | Сохранённое значение для неизвестного источника |
+
+Если источник встречи не сохранён, API возвращает `null`.
+
+Для фильтрации передайте значения через запятую в параметре `sources` запроса
+`GET /api/workspaces/active/meetings/search`. Запрос с `?sources=desktop,extension`
+вернёт записи из десктопного приложения и расширения. Фильтр `undefined`
+находит встречи, у которых сохранено это значение.
+
 ## Статус встречи
 
 `GET /api/meeting/status`
@@ -520,7 +553,8 @@ print(response.json())
 `GET /api/video/report`
 
 Возвращает полный отчёт по встрече (транскрипт, спикеры, главы, шаблоны)
-в формате JSON.
+в формате JSON. Поле `followup_v2.source` содержит одно из тех же
+[значений источника](#источники-встреч).
 
 ```python
 params = {'meeting_id': "MEETING_ID"}
@@ -662,7 +696,7 @@ print(response.status_code)
 | GET | `/api/workspaces/active/meetings/{meetingId}/tags` | Теги встречи |
 | POST | `/api/workspaces/active/meetings/{meetingId}/tags` | Создать тег и сразу повесить на встречу |
 | PUT / DELETE | `/api/workspaces/active/meetings/{meetingId}/tags/{tagId}` | Повесить / снять существующий тег (идемпотентно) |
-| GET | `/api/workspaces/active/meetings/search?tagIds=ID1,ID2` | Встречи с **любым** из тегов; также `q`, `scope=all\|my\|shared`, `sources`, `authors`, `dateFrom`, `dateTo`, `page`, `perPage` ≤ 50 |
+| GET | `/api/workspaces/active/meetings/search?tagIds=ID1,ID2` | Встречи с **любым** из тегов; также `q`, `scope=all\|my\|shared`, [`sources`](#источники-встреч), `authors`, `dateFrom`, `dateTo`, `page`, `perPage` ≤ 50 |
 
 Правила:
 

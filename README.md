@@ -74,7 +74,16 @@ print(response.text)
 `POST /api/record-meeting`
 
 Supported platforms (`source`): `gmeet`, `zoom`, `yandextelemost`, `sberjazz`,
-`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`.
+`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`.
+
+`source` is optional: the API detects the platform from the link.
+
+- If the link is on a known platform domain (`meet.google.com`, `zoom.us`,
+  `telemost.yandex.ru`, and so on), the platform from the link is used, even
+  when `source` names a different one.
+- For a custom domain (your own Jitsi, TrueConf on an IP address, and so on),
+  pass `source` explicitly. It then takes precedence over detection by address.
+- The legacy values `telemost` and `teams` are accepted as `yandextelemost` and `msteams`.
 
 ```python
 payload = {
@@ -82,7 +91,7 @@ payload = {
     'meeting_password': '',                          # optional
     'local_date_time': '2026-04-25T15:30:00+03:00',  # local datetime of the meeting
     'title': 'Daily sync',
-    'source': 'gmeet',
+    # 'source': 'gmeet',                             # optional, see above
     'template_name': 'default-meeting',              # see Templates below
     # Schedule for later — UTC cron, numeric one-shot values only
     # ('minute hour day month *', no '*'/lists in the first four fields,
@@ -97,8 +106,9 @@ response = requests.post("https://backend.mymeet.ai/api/record-meeting",
 print(response.text)
 ```
 
-Responses: `200` OK, `401` unauthorized, `402` minutes limit is over,
-`409` meeting already scheduled.
+Responses: `200` OK, `400` the link is missing, is not an HTTP(S) link, or its
+platform cannot be determined, `401` unauthorized, `402` minutes limit is over,
+`409` meeting already scheduled, `423` all bots are busy.
 
 ## Upload file
 
@@ -491,6 +501,29 @@ for meeting in response.json()['followups']:
     print(meeting['id'], meeting['status'], meeting['date'])
 ```
 
+### Meeting sources
+
+Each meeting in `followups` returned by `all-meetings`, `user-meetings`, and
+`meetings/search` includes a `source`. It can be one of the
+[bot recording platforms](#record-online-meeting) or a value from the table below.
+
+| `source` | Origin |
+|---|---|
+| `desktop` | Recording made with the mymeet.ai desktop app |
+| `extension` | Recording made with the mymeet.ai browser extension |
+| `upload` | Uploaded audio or video file |
+| `youtube` | Recording imported from YouTube |
+| `yandex_disk` | Recording imported from Yandex Disk |
+| `google_drive` | Recording imported from Google Drive |
+| `undefined` | Stored value for an unspecified source |
+
+If the meeting has no stored source, the API returns `null`.
+
+To filter by source, pass comma-separated values to `sources` on
+`GET /api/workspaces/active/meetings/search`. For example,
+`?sources=desktop,extension` matches either source. The `undefined` filter
+matches meetings with that value stored explicitly.
+
 ## Get meeting status
 
 `GET /api/meeting/status`
@@ -518,7 +551,7 @@ print(response.json())
 `GET /api/video/report`
 
 Returns the full meeting report (transcript, speakers, chapters, templates)
-as JSON.
+as JSON. `followup_v2.source` uses the same [meeting source values](#meeting-sources).
 
 ```python
 params = {'meeting_id': "MEETING_ID"}
@@ -661,7 +694,7 @@ need your own registry of processed meetings.
 | GET | `/api/workspaces/active/meetings/{meetingId}/tags` | Tags of a meeting |
 | POST | `/api/workspaces/active/meetings/{meetingId}/tags` | Create a tag and attach it in one call |
 | PUT / DELETE | `/api/workspaces/active/meetings/{meetingId}/tags/{tagId}` | Attach / detach an existing tag (idempotent) |
-| GET | `/api/workspaces/active/meetings/search?tagIds=ID1,ID2` | Meetings carrying **any** of the tags; also `q`, `scope=all\|my\|shared`, `sources`, `authors`, `dateFrom`, `dateTo`, `page`, `perPage` ≤ 50 |
+| GET | `/api/workspaces/active/meetings/search?tagIds=ID1,ID2` | Meetings carrying **any** of the tags; also `q`, `scope=all\|my\|shared`, [`sources`](#meeting-sources), `authors`, `dateFrom`, `dateTo`, `page`, `perPage` ≤ 50 |
 
 Rules:
 
