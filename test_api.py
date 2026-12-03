@@ -129,6 +129,9 @@ def import_media_link(url, idempotency_key, *, template_name=None, speakers_numb
     payload = {"url": url, "speakers_number": speakers_number}
     if template_name is not None:
         payload["template_name"] = template_name
+    # Optional webhooks (see README — Webhooks):
+    # payload["webhook_url"] = "https://example.com/mymeet-webhook"
+    # payload["webhook_secret"] = "YOUR_WEBHOOK_SECRET_16_128"
     response = requests.post(
         URL + "/api/video/import-link",
         headers={**HEADERS, "Idempotency-Key": str(idempotency_key)},

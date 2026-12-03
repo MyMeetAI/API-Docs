@@ -202,6 +202,13 @@ meeting_id = response.json()["meeting_id"]
 `speakers_number` is optional. Use `0` for automatic detection or `1`–`50` to set
 the count. You can also pass `template_name` to choose the report template.
 
+Instead of polling, you can pass `webhook_url` and `webhook_secret`, as for other
+meetings (see [Webhooks](#webhooks)). Without `webhook_url`, the default Webhook
+URL from your API integration settings is used, if set. Both fields are part of
+the request for the `Idempotency-Key`: a retry with another URL or secret
+returns `409 idempotency_conflict`. An invalid URL returns `400 invalid_webhook`
+before the import is created.
+
 `202 Accepted` returns `meeting_id`, `source` (`youtube`, `yandex_disk`, or
 `google_drive`), and the current meeting `status`. The import continues in the
 background. Poll the [JSON status](#get-meeting-status) with `meeting_ids`, even
@@ -228,6 +235,9 @@ and `processing_percentage`. On `failed` or `cancelled`, stop polling.
 For failures, check `media_import.error.code`
 and `media_import.error.retryable`. For example, `insufficient_minutes` can
 appear after acceptance, once mymeet knows the recording duration.
+A failed import is not restarted through the API. When `retryable` is `true`,
+start a new import with a new `Idempotency-Key`; the old key returns the same
+failed import.
 
 When the phase is `completed`, [fetch the result](#get-meeting-json). For a split
 recording, `new` or `processed` in the meeting `status` can mean that just the
@@ -239,7 +249,8 @@ Fetch each part by its ID. On the API Transcript plan, read the transcript in
 
 Instead of polling `GET /api/meeting/status`, pass an optional `webhook_url`
 (plus an optional `webhook_secret`, 16-128 chars) when creating a meeting via
-`POST /api/record-meeting` or `POST /api/video`. When processing finishes,
+`POST /api/record-meeting`, `POST /api/video` or `POST /api/video/import-link`.
+When processing finishes,
 mymeet sends a POST notification to your URL and you fetch the report with
 `GET /api/video/report` as usual.
 
@@ -281,7 +292,8 @@ async def hook(request: Request):
 ### Step 1 — pass the URL when creating a meeting
 
 See the `webhook_url` / `webhook_secret` fields in the [Record online-meeting](#record-online-meeting)
-and [Upload file](#upload-file) samples above.
+and [Upload file](#upload-file) samples above, and in
+[Import a recording from a link](#import-a-recording-from-a-link).
 
 You can also set a default Webhook URL in your API integration settings — it
 is used whenever `webhook_url` is omitted in the request; an explicit value in
@@ -313,7 +325,10 @@ failed. Sent with the same headers as `meeting.completed`. `data` contains
 a short `reason` string: the recording-failure reason reported by the bot
 when there is one (the same value `GET /api/meeting/status` shows for such
 meetings), or a generic `Recording failed` / `Processing failed` /
-`Limit is reached` (the workspace ran out of minutes mid-processing):
+`Limit is reached` (the workspace ran out of minutes mid-processing).
+A link import that fails before processing starts (the file could not be
+downloaded, is too large, and so on) sends its `media_import.error.code`
+as the `reason`, for example `file_too_large`:
 
 ```
 {"event": "meeting.failed", "meeting_id": "...",
