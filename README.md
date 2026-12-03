@@ -336,6 +336,13 @@ as the `reason`, for example `file_too_large`:
  "data": {"reason": "Recording failed"}}
 ```
 
+Microsoft Teams, Yandex Telemost, Zoom, Google Meet, Jitsi, Bitrix24 and
+MTS Link webinars report `waiting_room_timeout` when the bot runs out of
+time waiting to enter. This includes waiting for the host to start a Zoom
+or Bitrix24 meeting or an MTS Link webinar. An explicit denial is
+reported as `rejected`. On other platforms and in older recordings,
+`rejected` can also mean the wait timed out.
+
 `part` is `null` for an ordinary meeting — see
 [Recordings longer than 3 hours](#recordings-longer-than-3-hours) for when
 it is set.
@@ -439,8 +446,8 @@ For link imports, follow `media_import.phase` as described in
 [Import a recording from a link](#import-a-recording-from-a-link).
 
 For bot recordings and file uploads, poll `GET /api/meeting/status` on the
-original id until it leaves `processing`, then read `part` from its
-`GET /api/video/report` response.
+original id. If the response starts with `failed`, stop polling. After
+processing succeeds, read `part` from the `GET /api/video/report` response.
 `part.meetings` lists the parts created so far and grows until it reaches
 `part.total`; a part that is still being processed is listed with
 `"status": "processing"`:
@@ -546,6 +553,11 @@ matches meetings with that value stored explicitly.
 Pass either `meeting_id` (single meeting, plain-text response) or
 `meeting_ids` (up to 100 comma-separated ids, JSON response) — when both are
 present, `meeting_ids` wins.
+
+When polling a single meeting, treat both `failed` and `failed: <reason>`
+as terminal, regardless of the reason. For example, `failed: waiting_room_timeout`
+ends polling. In a batch response, each failed meeting has `status: "failed"`
+and a separate `reason` field that can be `null`.
 
 ```python
 # Single meeting (plain-text response)
