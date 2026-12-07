@@ -209,6 +209,20 @@ the request for the `Idempotency-Key`: a retry with another URL or secret
 returns `409 idempotency_conflict`. An invalid URL returns `400 invalid_webhook`
 before the import is created.
 
+A YouTube stream can be imported only after it has ended and YouTube has
+published its recording. Otherwise the request returns `422` and no meeting is
+created. Repeat the request later:
+
+| `code` | Meaning |
+|---|---|
+| `youtube_live` | The stream is live right now. Import it after it ends. |
+| `youtube_upcoming` | The stream or premiere has not started yet. |
+| `youtube_archive_pending` | The stream has ended, but YouTube is still preparing its recording. |
+
+If YouTube does not give a clear answer, the import is accepted, and a recording
+that is still being prepared ends the import with `youtube_archive_pending` in
+`media_import.error.code`. Start a new import later with a new `Idempotency-Key`.
+
 `202 Accepted` returns `meeting_id`, `source` (`youtube`, `yandex_disk`, or
 `google_drive`), and the current meeting `status`. The import continues in the
 background. Poll the [JSON status](#get-meeting-status) with `meeting_ids`, even
