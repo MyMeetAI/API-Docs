@@ -74,7 +74,7 @@ print(response.text)
 `POST /api/record-meeting`
 
 Supported platforms (`source`): `gmeet`, `zoom`, `yandextelemost`, `sberjazz`,
-`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`.
+`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`, `dion`.
 
 `source` is optional: the API detects the platform from the link.
 
@@ -350,9 +350,9 @@ as the `reason`, for example `file_too_large`:
  "data": {"reason": "Recording failed"}}
 ```
 
-Microsoft Teams, Yandex Telemost, Zoom, Google Meet, Jitsi, Bitrix24 and
-MTS Link webinars report `waiting_room_timeout` when the bot runs out of
-time waiting to enter. This includes waiting for the host to start a Zoom
+Microsoft Teams, Yandex Telemost, Zoom, Google Meet, Jitsi, Bitrix24, DION
+and MTS Link webinars report `waiting_room_timeout` when the bot runs out
+of time waiting to enter. This includes waiting for the host to start a Zoom
 or Bitrix24 meeting or an MTS Link webinar. An explicit denial is
 reported as `rejected`. On other platforms and in older recordings,
 `rejected` can also mean the wait timed out.
