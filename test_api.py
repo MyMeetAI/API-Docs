@@ -65,7 +65,7 @@ def record_meeting():
         # Optional: detected from the link. Pass it for a custom domain
         # (your own Jitsi, TrueConf on an IP address): gmeet, zoom,
         # yandextelemost, sberjazz, trueconf, konturtalk, msteams, jitsi,
-        # mtslink, lark, bitrix24
+        # mtslink, lark, bitrix24, dion
         # 'source': 'gmeet',
         'template_name': TemplateType.DEFAULT.value,
         # Schedule for later — UTC cron, numeric one-shot values only

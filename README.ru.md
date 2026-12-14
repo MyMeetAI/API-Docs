@@ -74,7 +74,7 @@ print(response.text)
 `POST /api/record-meeting`
 
 Поддерживаемые платформы (`source`): `gmeet`, `zoom`, `yandextelemost`, `sberjazz`,
-`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`.
+`trueconf`, `konturtalk`, `msteams`, `jitsi`, `mtslink`, `lark`, `bitrix24`, `dion`.
 
 Поле `source` необязательное: платформа определяется по ссылке.
 
@@ -355,8 +355,8 @@ X-Mymeet-Signature: sha256=<hex>   (только при заданном webhook
  "data": {"reason": "Recording failed"}}
 ```
 
-В Microsoft Teams, Яндекс Телемосте, Zoom, Google Meet, Jitsi, Битрикс24
-и вебинарах МТС Линк бот передаёт `waiting_room_timeout`, если истекло
+В Microsoft Teams, Яндекс Телемосте, Zoom, Google Meet, Jitsi, Битрикс24,
+DION и вебинарах МТС Линк бот передаёт `waiting_room_timeout`, если истекло
 время ожидания входа. Для Zoom, Битрикс24 и вебинаров МТС Линк это
 также может означать, что организатор так и не начал встречу. При явном
 отказе приходит `rejected`. На других платформах и в старых записях
